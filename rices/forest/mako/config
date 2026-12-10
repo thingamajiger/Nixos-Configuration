@@ -1,0 +1,50 @@
+
+# General
+text-alignment=center
+font=JetBrainsMono Nerd Font 11
+anchor=bottom-center
+layer=overlay
+sort=-time
+max-visible=5
+
+# Dimensions
+width=360
+height=120
+outer-margin=12
+margin=8
+padding=14
+
+# Appearance
+background-color=#0000004D
+text-color=#B8E9F5FF
+border-size=0
+border-color=#69DDF500
+border-radius=14
+
+# Icons
+icons=1
+max-icon-size=48
+icon-location=left
+icon-border-radius=8
+
+# Behavior
+default-timeout=5000
+ignore-timeout=0
+max-history=20
+history=1
+
+# Low urgency
+[urgency=low]
+border-color=#69DDF566
+default-timeout=3000
+
+# Normal urgency
+[urgency=normal]
+border-color=#69DDF5CC
+default-timeout=5000
+
+# High urgency
+[urgency=high]
+border-color=#FF7070FF
+background-color=#45232BEE
+default-timeout=0

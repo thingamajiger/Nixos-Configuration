@@ -187,7 +187,7 @@
         "tooltip-format": "Sleep"
     },
     "custom/weather": {
-        "exec": "${HOME}/.config/waybar/scripts/get_weather.sh Japan+Tokyo",
+        "exec": "${HOME}/.config/waybar/scripts/get_weather.sh San+Francisco",
         "return-type": "json",
         "format": "<small>{}</small>",
         "tooltip": true,

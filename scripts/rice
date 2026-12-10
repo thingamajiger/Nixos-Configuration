@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+RICE_ROOT="/etc/nixos/rices"
+CONFIG_HOME="$HOME/.config"
+STATE_DIR="$HOME/.local/state/rice-switcher"
+ACTIVE_FILE="$STATE_DIR/active"
+PREVIOUS_FILE="$STATE_DIR/previous"
+ORIGINALS="$STATE_DIR/original-configs"
+
+COMPONENTS=(
+    hypr kitty rofi waybar dunst gtk-3.0 gtk-4.0
+)
+
+usage() {
+    cat <<'EOF'
+Rice switcher
+
+Usage:
+  rice                  Show help and status
+  rice list             List available rices
+  rice status           Show active rice
+  rice NAME             Switch to a rice
+  rice rollback         Switch to the previous rice
+EOF
+}
+
+valid_rice() {
+    local dir="$RICE_ROOT/$1"
+    [[ -d "$dir" ]] || return 1
+
+    for item in "${COMPONENTS[@]}"; do
+        [[ -d "$dir/$item" ]] || return 1
+    done
+
+    [[ -f "$dir/hypr/hyprland.lua" ]] || return 1
+    [[ -f "$dir/hypr/hyprpaper.conf" ]] || return 1
+
+    local wallpaper
+    wallpaper=$(awk -F= '
+        /^[[:space:]]*path[[:space:]]*=/ {
+            sub(/^[[:space:]]*/, "", $2)
+            sub(/[[:space:]]*$/, "", $2)
+            print $2
+            exit
+        }
+    ' "$dir/hypr/hyprpaper.conf")
+
+    [[ -n "$wallpaper" && -f "$wallpaper" ]]
+}
+
+list_rices() {
+    echo "Available rices:"
+    for dir in "$RICE_ROOT"/*; do
+        [[ -d "$dir" ]] || continue
+        local name
+        name=$(basename "$dir")
+        if valid_rice "$name"; then
+            echo "  $name"
+        else
+            echo "  $name (incomplete)"
+        fi
+    done
+}
+
+status() {
+    if [[ -f "$ACTIVE_FILE" ]]; then
+        echo "Active rice: $(cat "$ACTIVE_FILE")"
+    else
+        echo "No rice activated through the switcher yet."
+    fi
+}
+
+apply_links() {
+    local name="$1"
+    local dir="$RICE_ROOT/$name"
+    local stage txn
+
+    mkdir -p "$CONFIG_HOME" "$ORIGINALS"
+
+    # Refuse to overwrite an existing original backup.
+    for item in "${COMPONENTS[@]}"; do
+        local dest="$CONFIG_HOME/$item"
+        local saved="$ORIGINALS/$item"
+
+        if [[ -e "$dest" || -L "$dest" ]]; then
+            if [[ ! -L "$dest" || "$(readlink "$dest")" != "$RICE_ROOT/"* ]]; then
+                if [[ -e "$saved" || -L "$saved" ]]; then
+                    echo "Error: original backup already exists for $item."
+                    return 1
+                fi
+            fi
+        fi
+    done
+
+    stage=$(mktemp -d "$CONFIG_HOME/.rice-stage.XXXXXX")
+    txn=$(mktemp -d "$CONFIG_HOME/.rice-transaction.XXXXXX")
+
+    # Prepare every new link before changing anything.
+    for item in "${COMPONENTS[@]}"; do
+        ln -s "$dir/$item" "$stage/$item"
+    done
+
+    # Replace paths, keeping temporary copies for recovery.
+    for item in "${COMPONENTS[@]}"; do
+        local dest="$CONFIG_HOME/$item"
+
+        if [[ -e "$dest" || -L "$dest" ]]; then
+            mv "$dest" "$txn/$item"
+        fi
+
+        if ! mv "$stage/$item" "$dest"; then
+            echo "Error installing $item. Restoring previous paths."
+
+            for restore in "${COMPONENTS[@]}"; do
+                local target="$CONFIG_HOME/$restore"
+
+                if [[ -e "$txn/$restore" || -L "$txn/$restore" ]]; then
+                    rm -rf "$target"
+                    mv "$txn/$restore" "$target"
+                elif [[ -L "$target" ]] &&
+                     [[ "$(readlink "$target")" == "$dir/$restore" ]]; then
+                    rm "$target"
+                fi
+            done
+
+            rm -rf "$stage" "$txn"
+            return 1
+        fi
+    done
+
+    # Preserve pre-existing user configs, but discard old rice links.
+    for item in "${COMPONENTS[@]}"; do
+        local old="$txn/$item"
+        [[ -e "$old" || -L "$old" ]] || continue
+
+        if [[ ! -L "$old" || "$(readlink "$old")" != "$RICE_ROOT/"* ]]; then
+            mv "$old" "$ORIGINALS/$item"
+        fi
+    done
+
+    rm -rf "$stage" "$txn"
+}
+
+reload_desktop() {
+    echo "Reloading desktop configuration..."
+
+    hyprctl reload || echo "Warning: Hyprland reload failed."
+
+    # Restart Hyprpaper.
+    pkill -x hyprpaper 2>/dev/null || true
+    sleep 1
+    nohup hyprpaper >/dev/null 2>&1 &
+
+    # Restart Dunst.
+    pkill -x dunst 2>/dev/null || true
+    nohup dunst >/dev/null 2>&1 &
+
+    # Restart Waybar.
+    pkill -TERM -x waybar 2>/dev/null || true
+
+    # Wait for the old process to exit.
+    for _ in {1..10}; do
+        if ! pgrep -x waybar >/dev/null; then
+            break
+        fi
+        sleep 1
+    done
+
+    # Force-kill it if it is still running.
+    if pgrep -x waybar >/dev/null; then
+        pkill -KILL -x waybar 2>/dev/null || true
+        sleep 1
+    fi
+
+    # Launch Waybar with the new configuration.
+    nohup waybar >/dev/null 2>&1 &
+    sleep 2
+
+    if ! pgrep -x waybar >/dev/null; then
+        echo "Warning: Waybar failed to start."
+    fi
+
+    echo "GTK changes apply to newly launched GTK applications."
+}
+
+     generate_aliases() {
+    local name="$1"
+
+    cat > "$CONFIG_HOME/rice-aliases" <<EOF
+alias hconf='sudo nano "$RICE_ROOT/$name/hypr/hyprland.lua"'
+alias kconf='sudo nano "$RICE_ROOT/$name/kitty/kitty.conf"'
+alias rconf='sudo nano "$RICE_ROOT/$name/rofi/config.rasi"'
+alias wconf='sudo nano "$RICE_ROOT/$name/waybar/style.css"'
+alias dconf='sudo nano "$RICE_ROOT/$name/dunst/dunstrc"'
+alias gconf='sudo nano "$RICE_ROOT/$name/gtk-3.0/settings.ini"'
+EOF
+}
+
+switch_to() {
+    local name="$1"
+
+    if ! valid_rice "$name"; then
+        echo "Error: '$name' is incomplete or its wallpaper is missing."
+        return 1
+    fi
+
+    local current=""
+    [[ -f "$ACTIVE_FILE" ]] && current=$(cat "$ACTIVE_FILE")
+
+    if [[ "$current" == "$name" ]]; then
+        echo "'$name' is already active."
+        generate_aliases "$name"
+        return 0
+    fi
+
+    echo "Switching to '$name'..."
+
+    if ! apply_links "$name"; then
+        echo "Switch failed. Existing configuration paths were restored."
+        return 1
+    fi
+
+    mkdir -p "$STATE_DIR"
+
+    if [[ -n "$current" ]]; then
+        printf '%s\n' "$current" > "$PREVIOUS_FILE"
+    fi
+
+    printf '%s\n' "$name" > "$ACTIVE_FILE"
+
+          # Generate aliases for the selected rice.
+    cat > "$CONFIG_HOME/rice-aliases" <<EOF
+alias hconf='sudo nano "$RICE_ROOT/$name/hypr/hyprland.lua"'
+alias kconf='sudo nano "$RICE_ROOT/$name/kitty/kitty.conf"'
+alias rconf='sudo nano "$RICE_ROOT/$name/rofi/config.rasi"'
+alias wconf='sudo nano "$RICE_ROOT/$name/waybar/style.css"'
+alias dconf='sudo nano "$RICE_ROOT/$name/dunst/dunstrc"'
+alias gconf='sudo nano "$RICE_ROOT/$name/gtk-3.0/settings.ini"'
+EOF
+
+    reload_desktop
+    echo "Switched to '$name'."
+}
+
+rollback() {
+    if [[ ! -f "$PREVIOUS_FILE" ]]; then
+        echo "No previous rice is recorded yet."
+        return 1
+    fi
+
+    switch_to "$(cat "$PREVIOUS_FILE")"
+}
+
+mkdir -p "$STATE_DIR"
+
+case "${1:-}" in
+    "")
+        usage
+        echo
+        status
+        ;;
+    list)
+        list_rices
+        ;;
+    status)
+        status
+        ;;
+    rollback)
+        rollback
+        ;;
+    *)
+        switch_to "$1"
+        ;;
+esac

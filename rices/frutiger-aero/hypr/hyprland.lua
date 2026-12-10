@@ -30,7 +30,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("easyeffects --gapplication-service")
-    hl.exec_cmd("bash -c 'sleep 3; until waybar; do sleep 2; done'")
+    hl.exec_cmd("sleep 3 && waybar")
     hl.exec_cmd("dunst")
     hl.exec_cmd("thunar --daemon")
     hl.exec_cmd("~/bin/dock-fullscreen.sh")
@@ -98,7 +98,7 @@ hl.config({
 
     blur = {
         enabled = true,
-        size = 3,
+        size = 2,
         passes = 2,
         ignore_opacity = false,
         new_optimizations = true,
@@ -466,32 +466,13 @@ hl.window_rule({
 -- LAYER RULES
 -- ==========================================
 
-hl.layer_rule({
-    name = "quickshell-animation",
-    match = {
-        namespace = "^(quickshell.*)$",
-    },
+  hl.layer_rule({
+     match = { namespace = "rofi" },
+     blur = true,
+     ignore_alpha = 0.5,
+     animation = "fade",
+  })
 
-    animation = "popin",
-})
-
-hl.layer_rule({
-    name = "quickshell-blur",
-    match = {
-        namespace = "^(quickshell.*)$",
-    },
-
-    blur = true,
-})
-
-hl.layer_rule({
-    name = "quickshell-ignore-alpha",
-    match = {
-        namespace = "^(quickshell.*)$",
-    },
-
-    ignore_alpha = 0.3,
-})
 
 
 -- ==========================================
