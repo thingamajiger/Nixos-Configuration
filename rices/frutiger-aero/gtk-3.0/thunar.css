@@ -1,0 +1,288 @@
+/* Thunar */
+
+.thunar,
+.thunar.background,
+.thunar window,
+.thunar headerbar,
+.thunar .titlebar,
+.thunar .standard-view,
+.thunar .frame.standard-view,
+.thunar .sidebar,
+.thunar statusbar,
+.thunar header.top,
+.thunar .view {
+    background-color: alpha(#13171A, 0.2);
+}
+
+/* Keep the actual file contents transparent */
+.thunar .frame.standard-view .view,
+.thunar .frame.standard-view .view *:not(.rubberband) {
+    background-color: transparent;
+}
+
+/* Selection */
+.thunar .view:selected {
+    background-color: alpha(#13171A, 0.2);
+}
+
+/* Sidebar */
+.thunar .sidebar .view {
+    background-color: transparent;
+}
+
+/* Tabs */
+.thunar header.top {
+    background-color: transparent;
+}
+
+/* Path bar */
+.thunar .location-button.path-bar-button:not(:checked) {
+    background-color: transparent;
+}
+.thunar headerbar,
+.thunar headerbar *,
+.thunar .titlebar,
+.thunar .titlebar *,
+.thunar decoration,
+.thunar window {
+    background: transparent;
+    background-color: transparent;
+    box-shadow: none;
+}
+ 
+/* ============================================================
+   Thunar - consistent transparent surfaces
+   ============================================================ */
+
+/* Main window + GTK client-side decoration */
+.thunar,
+.thunar.background,
+.thunar window,
+.thunar headerbar,
+.thunar .titlebar {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+}
+
+/* Navigation / path bar */
+.thunar .path-bar,
+.thunar .location-bar,
+.thunar .path-bar-button,
+.thunar .location-button,
+.thunar .path-bar-button:not(:checked),
+.thunar .location-button.path-bar-button:not(:checked) {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+}
+
+/* Main file-view container */
+.thunar .frame.standard-view {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+}
+
+/* Actual file-view surface */
+.thunar .frame.standard-view .view,
+.thunar .frame.standard-view .view:hover {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+/* ============================================================
+   Thunar - kill Adwaita state styling
+   ============================================================ */
+
+/* Path/navigation bar */
+.thunar .path-bar,
+.thunar .location-bar,
+.thunar .path-bar-button,
+.thunar .location-button,
+.thunar .location-button.path-bar-button {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+    border-image: none;
+}
+
+/* Every state GTK can apply */
+.thunar .path-bar:hover,
+.thunar .path-bar:focus,
+.thunar .path-bar:active,
+.thunar .path-bar:checked,
+.thunar .location-bar:hover,
+.thunar .location-bar:focus,
+.thunar .location-bar:active,
+.thunar .path-bar-button:hover,
+.thunar .path-bar-button:active,
+.thunar .path-bar-button:checked,
+.thunar .location-button:hover,
+.thunar .location-button:active,
+.thunar .location-button:checked {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+    border-image: none;
+}
+
+/* Actual text entry if Thunar switches to editable location */
+.thunar entry,
+.thunar entry:hover,
+.thunar entry:focus,
+.thunar entry:active {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+    border-image: none;
+}
+
+}
+
+/* Thunar top bars */
+.thunar menubar,
+.thunar toolbar,
+.thunar headerbar,
+.thunar .titlebar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+/* Keep top bars identical when Thunar is unfocused */
+.thunar menubar:backdrop,
+.thunar toolbar:backdrop,
+.thunar headerbar:backdrop,
+.thunar .titlebar:backdrop {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+/* Path bar */
+.thunar .path-bar,
+.thunar .location-bar {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+.thunar .path-bar:backdrop,
+.thunar .location-bar:backdrop {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+/* Thunar navigation toolbar */
+.thunar toolbar,
+.thunar toolbar:backdrop,
+.thunar toolbar:hover {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+/* Everything inside the navigation toolbar */
+.thunar toolbar > *,
+.thunar toolbar > *:backdrop,
+.thunar toolbar > *:hover {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+/* Keep Thunar toolbar/menu text and icons bright when inactive */
+
+.thunar toolbar,
+.thunar toolbar:backdrop,
+.thunar menubar,
+.thunar menubar:backdrop {
+    color: #fcfcfc;
+}
+
+/* Toolbar buttons */
+.thunar toolbar button,
+.thunar toolbar button:backdrop,
+.thunar toolbar button:hover,
+.thunar toolbar button:backdrop:hover {
+    color: #fcfcfc;
+}
+
+/* Toolbar icons */
+.thunar toolbar image,
+.thunar toolbar image:backdrop {
+    color: #fcfcfc;
+}
+
+/* Menu items */
+.thunar menubar > menuitem,
+.thunar menubar > menuitem:backdrop,
+.thunar menubar > menuitem:hover,
+.thunar menubar > menuitem:backdrop:hover {
+    color: #fcfcfc;
+}
+/* ============================================================
+   Thunar — keep text/icons bright when window is inactive
+   ============================================================ */
+
+/* Sidebar */
+.thunar ThunarShortcutsView,
+.thunar ThunarShortcutsView:backdrop {
+    color: #fcfcfc;
+}
+
+/* Frames */
+.thunar frame,
+.thunar frame:backdrop,
+.thunar .frame,
+.thunar .frame:backdrop {
+    color: #fcfcfc;
+}
+
+/* Path entry */
+.thunar #ThunarPathEntry,
+.thunar #ThunarPathEntry:backdrop {
+    color: #fcfcfc;
+}
+
+/* File/icon view */
+.thunar iconview,
+.thunar iconview:backdrop,
+.thunar .view,
+.thunar .view:backdrop {
+    color: #fcfcfc;
+}
+
+/* Force descendants to retain the same foreground */
+.thunar ThunarShortcutsView *,
+.thunar ThunarShortcutsView *:backdrop,
+.thunar frame *,
+.thunar frame *:backdrop,
+.thunar #ThunarPathEntry *,
+.thunar #ThunarPathEntry *:backdrop,
+.thunar iconview *,
+.thunar iconview *:backdrop {
+    color: #fcfcfc;
+}
+
+/* Match Thunar file view and path bar background */
+
+#ThunarPathEntry,
+#ThunarPathEntry:backdrop {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+}
+
+ExoIconView,
+ExoIconView:backdrop {
+    background-color: alpha(#13171A, 0.55);
+    background-image: none;
+    box-shadow: none;
+}

@@ -7,7 +7,7 @@
 
   imports = [
     ./hardware-configuration.nix
-    ./SilentSDDM/nix/module.nix
+    ../../SilentSDDM/nix/module.nix
     inputs.spicetify-nix.nixosModules.default
   ];
 
@@ -23,10 +23,27 @@
 
   nixpkgs.config.allowUnfree = true;
 
+  nix.optimise.automatic = true;
+
+  # ==========================================================================
+  # POWER MANAGEMENT
+  # ==========================================================================
+
+  boot.kernelParams = [
+    "usbcore.autosuspend=-1"
+  ];
 
   # ==========================================================================
   # BOOT
   # ==========================================================================
+
+  # Stock kernel instead of Zen.
+  # Better baseline for testing battery life.
+  boot.kernelPackages = pkgs.linuxPackages;
+
+  boot.initrd.kernelModules = [
+    "nvme"
+  ];
 
   boot.loader.grub = {
     enable = true;
@@ -40,20 +57,6 @@
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 15;
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
-
-  boot.initrd.kernelModules = [
-    "nvme"
-  ];
-
-systemd.user.services.nixos-fake-graphical-session = {
-  wantedBy = [ "default.target" ];
-  serviceConfig = {
-    Type = "oneshot";
-    ExecStart = "${pkgs.systemd}/bin/systemctl --user start nixos-fake-graphical-session.target";
-    RemainAfterExit = true;
-  };
-};
 
   # ==========================================================================
   # NETWORKING
@@ -63,6 +66,59 @@ systemd.user.services.nixos-fake-graphical-session = {
 
   hardware.bluetooth.enable = true;
 
+  programs.captive-browser = {
+    enable = true;
+    interface = "wlp9s0";
+  };
+
+  networking.networkmanager.settings.connectivity = {
+    enabled = true;
+    uri = "http://connectivity-check.ubuntu.com/";
+    interval = 30;
+    response = "";
+  };
+
+  systemd.user.services.captive-portal-browser = {
+  description = "Automatically open captive Wi-Fi portals";
+
+  wantedBy = [ "graphical-session.target" ];
+
+  serviceConfig.Restart = "always";
+
+  script = ''
+    was_portal=no
+
+    while true; do
+      state=$(${pkgs.networkmanager}/bin/nmcli networking connectivity)
+
+      if [ "$state" = "portal" ] && [ "$was_portal" = "no" ]; then
+        ${pkgs.qutebrowser}/bin/qutebrowser http://neverssl.com &
+        was_portal=yes
+      elif [ "$state" != "portal" ]; then
+        was_portal=no
+      fi
+
+      sleep 10
+    done
+    '';
+  };
+
+  # ==========================================================================
+  # POWER MANAGEMENT
+  # ==========================================================================
+
+  services.tlp = {
+    enable = true;
+
+    settings = {
+      CPU_SCALING_GOVERNOR_ON_AC = "schedutil";
+      CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";
+    };
+  };
+
+  # Battery/power information service.
+  services.upower.enable = true;
+
 
   # ==========================================================================
   # DESKTOP
@@ -71,18 +127,18 @@ systemd.user.services.nixos-fake-graphical-session = {
   services.xserver.enable = true;
 
   programs.hyprland = {
-  enable = true;
-  withUWSM = false;
-
-};
+    enable = true;
+    withUWSM = false;
+  };
 
   xdg.portal = {
-  enable = true;
-  extraPortals = with pkgs; [
-    xdg-desktop-portal-hyprland
-    xdg-desktop-portal-gtk
-  ];
-};
+    enable = true;
+    extraPortals = with pkgs; [
+      xdg-desktop-portal-hyprland
+      xdg-desktop-portal-gtk
+    ];
+  };
+
 
   # ==========================================================================
   # DISPLAY MANAGER
@@ -95,8 +151,8 @@ systemd.user.services.nixos-fake-graphical-session = {
     theme = "default";
 
     backgrounds = {
-      abandoned = ./SilentSDDM/backgrounds/abandoned.jpg;
-    };
+    abandoned = ../../SilentSDDM/backgrounds/abandoned.jpg;
+  };
 
     settings = {
       LoginScreen = {
@@ -107,17 +163,25 @@ systemd.user.services.nixos-fake-graphical-session = {
 
 
   # ==========================================================================
-  # USERS
+  # USERS / SECURITY
   # ==========================================================================
-
 
   users.users.tmajig = {
     isNormalUser = true;
     description = "tmajig";
-    extraGroups = [ "wheel" "networkmanager" "video" "input" "cdrom" ];
+
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "video"
+      "input"
+      "cdrom"
+    ];
   };
 
   security.sudo.wheelNeedsPassword = true;
+  security.polkit.enable = true;
+
 
   # ==========================================================================
   # SERVICES
@@ -126,8 +190,35 @@ systemd.user.services.nixos-fake-graphical-session = {
   services.flatpak.enable = true;
   services.input-remapper.enable = true;
   services.udisks2.enable = true;
+  time.timeZone = "America/Los_Angeles";
 
-  security.polkit.enable = true;
+  # ==========================================================================
+  # SYSTEMD
+  # ==========================================================================
+
+  systemd.user.services.nixos-fake-graphical-session = {
+    wantedBy = [ "default.target" ];
+
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.systemd}/bin/systemctl --user start nixos-fake-graphical-session.target";
+      RemainAfterExit = true;
+    };
+  };
+
+  systemd.services.lid-close = {
+    description = "Logout and low-power mode on laptop lid close";
+    wantedBy = [ "multi-user.target" ];
+
+    serviceConfig = {
+      Type = "simple";
+
+      ExecStart = "/run/current-system/sw/bin/bash -c 'while true; do if [ \"$(cat /proc/acpi/button/lid/LID0/state 2>/dev/null | awk \"{print \\$2}\")\" = \"closed\" ]; then /run/current-system/sw/bin/loginctl terminate-user tmajig; sleep 2; /run/current-system/sw/bin/systemctl suspend; fi; sleep 1; done'";
+
+      Restart = "always";
+    };
+  };
+
 
   # ==========================================================================
   # FONTS
@@ -180,7 +271,6 @@ systemd.user.services.nixos-fake-graphical-session = {
     vlc
     imv
     desktop-file-utils
-    easyeffects
     spicetify-cli
     bun
     picard
@@ -208,27 +298,39 @@ systemd.user.services.nixos-fake-graphical-session = {
     swayosd
     nwg-look
     gnome-themes-extra
-    adwaita-icon-theme 
+    adwaita-icon-theme
     gnumake
     cmake
-    ninja 
+    ninja
     hyprland
-    nwg-dock-hyprland    
+    nwg-dock-hyprland
     socat
     pulseaudio
     unrar
-    stoat-desktop    
+    stoat-desktop
     prismlauncher
     file-roller
     wiremix
-
+    brightnessctl
+    networkmanagerapplet
+    flatpak
+    powertop
+    upower
+    hyprpaper
+    qutebrowser
+    emacs
+    mako
+    niri
+    walker
+    fuzzel
     inputs.millennium.packages."${pkgs.system}".millennium-steam
+
 
     (pkgs.stdenv.mkDerivation {
       pname = "SilentSDDM";
       version = "1.0";
 
-      src = ./SilentSDDM;
+      src = ../../SilentSDDM;
 
       installPhase = ''
         mkdir -p $out/share/sddm/themes/SilentSDDM
@@ -238,22 +340,15 @@ systemd.user.services.nixos-fake-graphical-session = {
     })
   ];
 
-  programs.k3b.enable = true;
-
-  console = {
-  earlySetup = true;
-  font = "${pkgs.terminus_font}/share/consolefonts/ter-120n.psf.gz";
-  packages = with pkgs; [ terminus_font ];
-  keyMap = "us";
-};
 
   # ==========================================================================
   # GAMING
   # ==========================================================================
 
+  programs.k3b.enable = true;
+
   programs.steam = {
     enable = true;
-
     package = pkgs.millennium-steam;
     remotePlay.openFirewall = true;
     dedicatedServer.openFirewall = true;
@@ -269,7 +364,57 @@ systemd.user.services.nixos-fake-graphical-session = {
 
     theme = {
       name = "Hazy";
-      src = ./themes/Hazy;
+      src = ../../themes/Hazy;
+    };
+  };
+
+
+  # ==========================================================================
+  # CONSOLE
+  # ==========================================================================
+
+  console = {
+    earlySetup = true;
+    font = "${pkgs.terminus_font}/share/consolefonts/ter-120n.psf.gz";
+    packages = with pkgs; [ terminus_font ];
+    keyMap = "us";
+  };
+
+
+ # ==========================================================================
+ # SATA SSD
+ # ==========================================================================
+
+  fileSystems."/mnt/ssd" = {
+    device = "/dev/disk/by-uuid/2b2c400c-05bf-4cd8-a82f-2e342dbfeb22";
+    fsType = "ext4";
+    options = [
+      "defaults"
+      "nofail"
+    ];
+  };
+
+
+  # ==========================================================================
+  # GARBAGE COLLECTION
+  # ==========================================================================
+
+  systemd.services.delete-old-generations = {
+    description = "Delete old NixOS generations";
+
+    serviceConfig = {
+      Type = "oneshot";
+
+      ExecStart = "${pkgs.bash}/bin/bash -c '${pkgs.nix}/bin/nix-env --delete-generations +5 -p /nix/var/nix/profiles/system && ${pkgs.nix}/bin/nix-collect-garbage'";
+    };
+  };
+
+  systemd.timers.delete-old-generations = {
+    wantedBy = [ "timers.target" ];
+
+    timerConfig = {
+      OnCalendar = "hourly";
+      Persistent = true;
     };
   };
 
@@ -279,26 +424,4 @@ systemd.user.services.nixos-fake-graphical-session = {
   # ==========================================================================
 
   system.stateVersion = "26.05";
-
-  # ==========================================================================
-  # GARBAGE COLLECTION
-  # ==========================================================================
-
-  systemd.services.delete-old-generations = {
-    description = "Delete old NixOS generations";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash -c '${pkgs.nix}/bin/nix-env --delete-generations +5 -p /nix/var/nix/profiles/system && ${pkgs.nix}/bin/nix-collect-garbage'";
-    };
-  };
-
-  systemd.timers.delete-old-generations = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "hourly";
-      Persistent = true;
-    };
-  };
-
-  nix.optimise.automatic = true;
 }

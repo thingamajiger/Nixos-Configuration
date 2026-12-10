@@ -1,12 +1,18 @@
-{ config, pkgs, inputs, ... }:
+{ config, pkgs, lib, inputs, isLaptop, ... }:
 
 {
+  imports = [
+    inputs.zen-browser.homeModules.twilight
+  ];
+
+  home.sessionPath = [
+    ".local/bin"
+  ];
+
   home.username = "tmajig";
   home.homeDirectory = "/home/tmajig";
-
   home.stateVersion = "26.05";
 
-  # User packages
   home.packages = with pkgs; [
     fastfetch
     btop
@@ -16,53 +22,62 @@
     udisks
   ];
 
-  # Programs
   programs.git.enable = true;
 
   programs.lutris = {
-  enable = true;
-
-  protonPackages = with pkgs; [
-    proton-ge-bin
-  ];
-
-  defaultWinePackage = pkgs.proton-ge-bin;
-};
-  
-  programs.bash = {
-  enable = true;
-
-  shellAliases = {
-    hconf = "nano /etc/nixos/home/main/hypr/hyprland.lua";
-    wconf = "nano /etc/nixos/home/main/waybar/style.css";
-    dconf = "nano /etc/nixos/home/main/dunst/dunstrc";
-    rconf = "nano /etc/nixos/home/main/rofi/config.rasi";
-    kconf = "nano /etc/nixos/home/main/kitty/kitty.conf";
-    gconf = "nano /etc/nixos/home/main/gtk-3.0/settings.ini";
-    mconf = "nano /etc/nixos/main.nix";
-    nconf = "nano /etc/nixos/configuration.nix";
-    rebuild = "sudo nixos-rebuild switch --flake /etc/nixos";
+    enable = true;
+    protonPackages = with pkgs; [
+      proton-ge-bin
+    ];
+    defaultWinePackage = pkgs.proton-ge-bin;
   };
-};  
 
-  # Main rice
-  home.file.".config/hypr".source = ./home/main/hypr;
-  home.file.".config/waybar".source = ./home/main/waybar;
-  home.file.".config/dunst".source = ./home/main/dunst;
-  home.file.".config/rofi".source = ./home/main/rofi;
-  home.file.".config/kitty".source = ./home/main/kitty;
 
-  # GTK
-  home.file.".config/gtk-3.0".source = ./home/main/gtk-3.0;
-  home.file.".config/gtk-4.0".source = ./home/main/gtk-4.0;
+  programs.bash = {
+    enable = true;
 
-  imports = [
-    inputs.zen-browser.homeModules.twilight
-  ];
+    shellAliases = {
+      mconf = "sudo nano /etc/nixos/main.nix";
+      nconf = if isLaptop then "sudo nano /etc/nixos/hosts/thinkpad/configuration.nix" else "sudo nano /etc/nixos/hosts/desktop/configuration.nix";
+      rebuild = if isLaptop then "sudo nixos-rebuild switch --flake /etc/nixos#thinkpad" else "sudo nixos-rebuild switch --flake /etc/nixos#desktop";
+    };
+            initExtra = ''
+      export PATH="$HOME/.local/bin:$PATH"
+
+      if [ -f "$HOME/.config/rice-aliases" ]; then
+        source "$HOME/.config/rice-aliases"
+      fi
+    '';
+    };
 
   programs.zen-browser = {
     enable = true;
     setAsDefaultBrowser = true;
-};
+  };
 
+  home.file.".local/bin/waybar-volume-watch" = {
+    executable = true;
+    text = ''
+      #!/usr/bin/env bash
+      wpctl subscribe | while read -r _; do
+        pkill -RTMIN+8 waybar
+      done
+    '';
+  };
+
+  systemd.user.services.waybar-volume-watch = {
+    Unit = {
+      Description = "Waybar volume change watcher";
+      After = [ "pipewire.service" "wireplumber.service" ];
+    };
+
+    Service = {
+      ExecStart = "%h/.local/bin/waybar-volume-watch";
+      Restart = "on-failure";
+    };
+
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
 }

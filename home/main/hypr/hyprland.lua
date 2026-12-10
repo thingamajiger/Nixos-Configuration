@@ -9,26 +9,11 @@
 -- ==========================================
 
 hl.monitor({
-    output = "",
-    mode = "preferred",
-    position = "auto",
-    scale = 1,
-})
-
-hl.monitor({
-    output = "DP-2",
-    mode = "2560x1440@165",
+    output = "eDP-1",
+    mode = "1920x1080@60.01",
     position = "0x0",
     scale = 1,
 })
-
-hl.monitor({
-    output = "HDMI-A-1",
-    mode = "1680x1050@60",
-    position = "-1680x0",
-    scale = 1,
-})
-
 
 -- ==========================================
 -- ENVIRONMENT
@@ -45,15 +30,13 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("easyeffects --gapplication-service")
-    hl.exec_cmd("bash -c 'sleep 3 && waybar'")
+    hl.exec_cmd("bash -c 'sleep 3; until waybar; do sleep 2; done'")
     hl.exec_cmd("dunst")
     hl.exec_cmd("thunar --daemon")
     hl.exec_cmd("~/bin/dock-fullscreen.sh")
     hl.exec_cmd("udiskie --tray")
-    hl.exec_cmd("mkdir -p ~/.cache/awww")
-    hl.exec_cmd("awww-daemon")
-    hl.exec_cmd("sleep 2 && awww img /home/tmajig/Pictures/Wallpapers/abandoned.jpg")
     hl.exec_cmd("nm-applet --indicator")
+    hl.exec_cmd("hyprpaper")
 end)
 
 
@@ -65,14 +48,21 @@ hl.config({
     input = {
         kb_layout = "us",
         follow_mouse = 1,
-        sensitivity = 0,
+        sensitivity = 0.5,
         accel_profile = flat,
  
         touchpad = {
             natural_scroll = false,
+            accel_profile = flat,
         },
     },
 })
+
+hl.device({
+    name = "tpps/2-elan-trackpoint",
+    sensitivity = -0.4,
+    accel_profile = flat,
+}) 
 
 
 -- ==========================================
@@ -128,7 +118,7 @@ hl.config({
         rounding = 8,
 
         blur = {
-            enabled = true,
+            enabled = false,
             size = 3,
             passes = 2,
             noise = 0.02,
@@ -143,7 +133,7 @@ hl.config({
 
 hl.config({
     misc = {
-        vrr = 1,
+        vrr = 0,
     },
 })
 
@@ -203,14 +193,6 @@ hl.animation({
     speed = 5,
     spring = "spring",
     style = "popin",
-})
-
-hl.animation({
-    leaf = "borderangle",
-    enabled = true,
-    speed = 100,
-    bezier = "linear",
-    style = "loop",
 })
 
 hl.animation({
@@ -318,7 +300,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + B",
-    hl.dsp.exec_cmd("zen-twilight")
+    hl.dsp.exec_cmd("firefox")
 )
 
 hl.bind(
@@ -445,6 +427,29 @@ hl.bind(
     hl.dsp.exec_cmd("~/bob-loop.sh")
 )
 
+-- Brightness
+hl.bind(
+    "XF86MonBrightnessDown",
+    hl.dsp.exec_cmd("brightnessctl set 5%-")
+)
+
+hl.bind(
+    "XF86MonBrightnessUp",
+    hl.dsp.exec_cmd("brightnessctl set 5%+")
+)
+
+-- Wi-Fi
+hl.bind(
+    "XF86WLAN",
+    hl.dsp.exec_cmd("nmcli radio wifi toggle")
+)
+
+-- Bluetooth
+hl.bind(
+    "XF86Bluetooth",
+    hl.dsp.exec_cmd("bluetoothctl power $(if bluetoothctl show | grep -q 'Powered: yes'; then echo off; else echo on; fi)")
+)
+
 
 -- ==========================================
 -- WINDOW RULES
@@ -456,7 +461,8 @@ hl.window_rule({
     name = "xwayland-video-bridge-fixes",
 
     match = {
-        class = "xwaylandvideobridge",
+ 
+       class = "xwaylandvideobridge",
     },
 
     no_initial_focus = true,

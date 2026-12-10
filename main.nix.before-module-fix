@@ -1,0 +1,104 @@
+{ config, pkgs, lib, inputs, isLaptop, rice, ... }:
+
+{
+  imports = [
+    # Dynamically loads ./rices/default/default.nix or ./rices/minimal/default.nix
+    ./rices/${rice}
+  ];
+
+  # Shared apps and settings that stay the same across ALL rices go here...
+}
+
+{
+  home.username = "tmajig";
+  home.homeDirectory = "/home/tmajig";
+
+  home.stateVersion = "26.05";
+
+  # User packages
+  home.packages = with pkgs; [
+    fastfetch
+    btop
+    cava
+    rofi-power-menu
+    udiskie
+    udisks
+  ];
+
+  # Programs
+  programs.git.enable = true;
+
+  programs.lutris = {
+  enable = true;
+
+  protonPackages = with pkgs; [
+    proton-ge-bin
+  ];
+
+  defaultWinePackage = pkgs.proton-ge-bin;
+};
+  
+  programs.bash = {
+  enable = true;
+
+  shellAliases = {
+    hconf = "sudo nano /etc/nixos/home/main/hypr/hyprland.lua";
+    wconf = "sudo nano /etc/nixos/home/main/waybar/style.css";
+    dconf = "sudo nano /etc/nixos/home/main/dunst/dunstrc";
+    rconf = "sudo nano /etc/nixos/home/main/rofi/config.rasi";
+    kconf = "sudo nano /etc/nixos/home/main/kitty/kitty.conf";
+    gconf = "sudo nano /etc/nixos/home/main/gtk-3.0/settings.ini";
+    mconf = "sudo nano /etc/nixos/main.nix";
+    nconf = "sudo nano /etc/nixos/configuration.nix";
+    rebuild = "sudo nixos-rebuild switch --flake /etc/nixos";
+  };
+};  
+
+  # Main rice
+  home.file.".config/hypr".source = ./home/main/hypr;
+  home.file.".config/waybar".source = ./home/main/waybar;
+  home.file.".config/dunst".source = ./home/main/dunst;
+  home.file.".config/rofi".source = ./home/main/rofi;
+  home.file.".config/kitty".source = ./home/main/kitty;
+
+  # GTK
+  home.file.".config/gtk-3.0".source = ./home/main/gtk-3.0;
+  home.file.".config/gtk-4.0".source = ./home/main/gtk-4.0;
+
+  imports = [
+    inputs.zen-browser.homeModules.twilight
+  ];
+
+  programs.zen-browser = {
+    enable = true;
+    setAsDefaultBrowser = true;
+};
+
+home.file.".local/bin/waybar-volume-watch" = {
+  executable = true;
+  text = ''
+    #!/usr/bin/env bash
+
+    wpctl subscribe | while read -r _; do
+      pkill -RTMIN+8 waybar
+    done
+  '';
+};
+
+systemd.user.services.waybar-volume-watch = {
+  Unit = {
+    Description = "Waybar volume change watcher";
+    After = [ "pipewire.service" "wireplumber.service" ];
+  };
+
+  Service = {
+    ExecStart = "%h/.local/bin/waybar-volume-watch";
+    Restart = "on-failure";
+  };
+
+  Install = {
+    WantedBy = [ "graphical-session.target" ];
+  };
+};
+
+}
