@@ -1,13 +1,13 @@
 * {
   font: "JetsBrainsMono Nerd Font Mono 12";
-
+      drun-display-format: "{name}";
   scroll-method:1 ;
 
   bg0    : #11111168;
   bg1    : #11111166;
   bg2    : #2c2c2c;
   bg3    : #393939bf;
-  fg0    : #ffd8a8;
+  fg0    : #dddddd;
   fg1    : #cecece;
   accent : #60cdff;
   urgent : @accent;
@@ -110,7 +110,7 @@ element selected urgent {
 }
 
 element-icon {
-  size: 65px;
+  size: 68px;
 }
 
 element-text {

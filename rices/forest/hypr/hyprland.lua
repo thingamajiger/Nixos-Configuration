@@ -270,7 +270,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + D",
-    hl.dsp.exec_cmd("rofi -no-config -show drun -show-icons -theme /etc/nixos/rices/forest/rofi/themes/half-life.rasi")
+    hl.dsp.exec_cmd("rofi -no-config -show drun -show-icons -drun-display-format '{name}' -theme /etc/nixos/rices/forest/rofi/themes/half-life.rasi")
 )
 
 hl.bind(
